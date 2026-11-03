@@ -92,6 +92,24 @@ const projects = {
     github: 'https://github.com/jenmaeilao/web-development',
     demo: 'https://jenmaeilao.github.io/web-development/activity-02-json',
   },
+  project03: {
+    title: 'Project 03 – API Integration',
+    badge: 'HTML, CSS & JS',
+    badgeClass: 'web-design',
+    desc: 'A midterm project about integrating with a REST API. The page fetches data from an external API NASA and displays it dynamically on the page, styled with HTML and CSS.',
+    features: [
+      'Data fetched from a REST API',
+      'JavaScript processes the API response and renders it on the page',
+      'Content generated dynamically instead of hard-coded in HTML',
+      'Styled and organized with CSS',
+    ],
+    images: ['assets/img/midterms.png'],
+    placeholderLabels: ['API Integration'],
+    placeholderIcon: 'fa-laptop-code',
+    tags: ['HTML', 'CSS', 'JavaScript', 'API'],
+    github: 'https://github.com/jenmaeilao/web-development',
+    demo: 'https://jenmaeilao.github.io/web-development/midterm-api',
+  },
 };
 
 // Modal Logic
