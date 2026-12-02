@@ -943,3 +943,126 @@ h1, h2, h3 { font-weight: 400; }
   padding: 7px 14px; border-radius: 999px; transform: translateY(8px); transition: transform .3s ease;
 }
 .wk-card:hover .wk-hint span { transform: translateY(0); }
+
+.wk-card {
+  position: relative;
+}
+
+.wk-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #222222;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.wk-qr-btn:hover {
+  background: #f5f5f5;
+  transform: translateY(-1px);
+}
+
+.wk-qr-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.project-qr-bubble {
+  position: fixed;
+  z-index: 9999;
+  width: 220px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #963f55;
+  color: #ffffff;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: auto;
+}
+
+.project-qr-bubble.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.project-qr-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #963f55;
+}
+
+.project-qr-image img {
+  display: block;
+  width: 180px;
+  height: 180px;
+  border-radius: 8px;
+}
+
+.project-qr-status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  text-align: center;
+  min-height: 16px;
+}
+
+.project-qr-label {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.wk-cover {
+  position: relative;
+}
+
+.wk-cover .wk-qr-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.gallery-slide.is-live-preview {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  padding: 16px; /* margin/padding sa paligid ng live preview */
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.gallery-slide.is-live-preview iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 340px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+  display: block;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}

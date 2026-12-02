@@ -144,49 +144,74 @@ function openModal(id) {
   if (!p.github && !p.demo) linksHTML = `<span style="font-size:12px;color:var(--light-text);">Links coming soon!</span>`;
   document.getElementById('modalLinks').innerHTML = linksHTML;
 
-  // Gallery slides
+// Gallery slides / Live Preview
   const gallery = document.getElementById('modalGallery');
   gallery.querySelectorAll('.gallery-slide').forEach(s => s.remove());
 
-  totalSlides = p.images.length;
-  p.images.forEach((src, i) => {
-    const slide = document.createElement('div');
-    slide.className = `gallery-slide${i === 0 ? ' active' : ''}`;
-
-    if (src) {
-      slide.innerHTML = `<img src="${src}" alt="${p.title} screenshot ${i + 1}">`;
-      // if the image file is missing, show the placeholder instead of a broken image
-      slide.querySelector('img').onerror = () => {
-        slide.innerHTML = `
-            <div class="gallery-placeholder">
-              <i class="fa-solid ${p.placeholderIcon}"></i>
-              <div class="slide-num">0${i + 1}</div>
-              <p>${p.placeholderLabels[i] || 'Screenshot ' + (i + 1)}</p>
-            </div>`;
-      };
-    } else {
-      slide.innerHTML = `
-            <div class="gallery-placeholder">
-              <i class="fa-solid ${p.placeholderIcon}"></i>
-              <div class="slide-num">0${i + 1}</div>
-              <p>${p.placeholderLabels[i] || 'Screenshot ' + (i + 1)}</p>
-            </div>`;
-    }
-    gallery.insertBefore(slide, gallery.querySelector('.gallery-prev'));
-  });
-
-  // Dots
+  const prevBtn = gallery.querySelector('.gallery-prev');
+  const nextBtn = gallery.querySelector('.gallery-next');
   const dots = document.getElementById('galleryDots');
-  dots.innerHTML = p.images.map((_, i) =>
-    `<button class="gallery-dot${i === 0 ? ' active' : ''}" onclick="goToSlide(${i})"></button>`
-  ).join('');
 
-  currentSlide = 0;
+  if (p.demo) {
+    // Live scrollable website preview via iframe
+    totalSlides = 1;
+    currentSlide = 0;
 
-  // Hide arrows + dots when there's only one image
-  const single = totalSlides <= 1;
-  gallery.querySelectorAll('.gallery-nav').forEach(b => b.style.display = single ? 'none' : '');
-  dots.style.display = single ? 'none' : '';
+    const slide = document.createElement('div');
+    slide.className = 'gallery-slide active is-live-preview';
+    slide.innerHTML = `
+      <iframe
+        src="${p.demo}"
+        title="${p.title} Live Preview"
+        loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups">
+      </iframe>
+    `;
+    gallery.insertBefore(slide, prevBtn);
+
+    prevBtn.style.display = 'none';
+    nextBtn.style.display = 'none';
+    dots.style.display = 'none';
+    dots.innerHTML = '';
+  } else {
+    // Default image slideshow for projects without live demo
+    totalSlides = p.images.length;
+    p.images.forEach((src, i) => {
+      const slide = document.createElement('div');
+      slide.className = `gallery-slide${i === 0 ? ' active' : ''}`;
+
+      if (src) {
+        slide.innerHTML = `<img src="${src}" alt="${p.title} screenshot ${i + 1}">`;
+        slide.querySelector('img').onerror = () => {
+          slide.innerHTML = `
+            <div class="gallery-placeholder">
+              <i class="fa-solid ${p.placeholderIcon}"></i>
+              <div class="slide-num">0${i + 1}</div>
+              <p>${p.placeholderLabels[i] || 'Screenshot ' + (i + 1)}</p>
+            </div>`;
+        };
+      } else {
+        slide.innerHTML = `
+          <div class="gallery-placeholder">
+            <i class="fa-solid ${p.placeholderIcon}"></i>
+            <div class="slide-num">0${i + 1}</div>
+            <p>${p.placeholderLabels[i] || 'Screenshot ' + (i + 1)}</p>
+          </div>`;
+      }
+      gallery.insertBefore(slide, prevBtn);
+    });
+
+    dots.innerHTML = p.images.map((_, i) =>
+      `<button class="gallery-dot${i === 0 ? ' active' : ''}" onclick="goToSlide(${i})"></button>`
+    ).join('');
+
+    currentSlide = 0;
+
+    const single = totalSlides <= 1;
+    prevBtn.style.display = single ? 'none' : '';
+    nextBtn.style.display = single ? 'none' : '';
+    dots.style.display = single ? 'none' : '';
+  }
 
   // Show modal
   document.getElementById('projectModal').classList.add('open');
@@ -196,6 +221,7 @@ function openModal(id) {
 function closeModal() {
   document.getElementById('projectModal').classList.remove('open');
   document.body.style.overflow = '';
+  document.querySelectorAll('#modalGallery .gallery-slide').forEach(s => s.remove());
 }
 
 function handleOverlayClick(e) {
@@ -274,3 +300,172 @@ const revealObserver = new IntersectionObserver(entries => {
   });
 }, { threshold: 0.12 });
 revealEls.forEach(el => revealObserver.observe(el));
+
+(() => {
+  const cards = document.querySelectorAll('#works .wk-card:not(.is-empty)');
+  if (!cards.length) return;
+
+  const QR_API = 'https://api.qrserver.com/v1/create-qr-code/';
+
+  function generateQRCode(projectURL) {
+    if (!projectURL || !projectURL.trim()) return null;
+    try {
+      const url = new URL(projectURL, document.baseURI);
+      if (!['https:', 'http:'].includes(url.protocol)) return null;
+      return `${QR_API}?data=${encodeURIComponent(url.href)}&size=300x300&color=ffffff&bgcolor=963f55&format=png&qzone=4`;
+    } catch {
+      return null;
+    }
+  }
+
+  const bubble = document.createElement('div');
+  bubble.className = 'project-qr-bubble';
+  bubble.id = 'project-qr-bubble';
+  bubble.hidden = true;
+  bubble.setAttribute('role', 'region');
+  bubble.innerHTML = `
+    <div class="project-qr-image"></div>
+    <p class="project-qr-status" role="status" aria-live="polite"></p>
+    <span class="project-qr-label">SCAN TO OPEN</span>
+  `;
+  document.body.append(bubble);
+
+  const imageContainer = bubble.querySelector('.project-qr-image');
+  const status = bubble.querySelector('.project-qr-status');
+  const images = new Map();
+  let trigger = null;
+  let pinned = false;
+  let hideTimer;
+  let exitTimer;
+
+  function hideBubble() {
+    clearTimeout(hideTimer);
+    clearTimeout(exitTimer);
+    trigger?.setAttribute('aria-expanded', 'false');
+    bubble.classList.remove('is-visible');
+    bubble.setAttribute('aria-hidden', 'true');
+    exitTimer = window.setTimeout(() => {
+      bubble.hidden = true;
+    }, 200);
+    trigger = null;
+    pinned = false;
+  }
+
+  function positionBubble() {
+    if (!trigger || bubble.hidden) return;
+    const anchor = trigger.getBoundingClientRect();
+    const gap = 8;
+    const width = bubble.offsetWidth || 220;
+    const height = bubble.offsetHeight || 240;
+    const left = Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8));
+    const top = Math.max(8, anchor.top - height - gap);
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${top}px`;
+  }
+
+  function scheduleHide(event) {
+    if (event.pointerType === 'touch' || pinned) return;
+    clearTimeout(hideTimer);
+    hideTimer = window.setTimeout(hideBubble, 180);
+  }
+
+  function getQRCodeImage(source, name) {
+    if (images.has(source)) return images.get(source);
+    const image = new Image(180, 180);
+    image.alt = `QR code to open ${name}`;
+    image.hidden = true;
+    image.addEventListener('load', () => {
+      image.hidden = false;
+      if (imageContainer.contains(image)) {
+        status.textContent = name;
+        positionBubble();
+      }
+    });
+    image.addEventListener('error', () => {
+      images.delete(source);
+      if (imageContainer.contains(image)) {
+        status.textContent = 'QR unavailable. Try again.';
+        positionBubble();
+      }
+    });
+    images.set(source, image);
+    image.src = source;
+    return image;
+  }
+
+  function showBubble(card, button, name) {
+    clearTimeout(hideTimer);
+    if (trigger === button && !bubble.hidden) return;
+    hideBubble();
+    clearTimeout(exitTimer);
+    trigger = button;
+    button.setAttribute('aria-expanded', 'true');
+    bubble.setAttribute('aria-label', `QR code for ${name}`);
+    imageContainer.replaceChildren();
+    bubble.hidden = false;
+    bubble.removeAttribute('aria-hidden');
+
+    const projectURL =
+      card.querySelector('.wk-actions a.wk-demo')?.getAttribute('href') ||
+      card.querySelector('.wk-actions a[href]')?.getAttribute('href');
+
+    const source = generateQRCode(projectURL);
+    status.textContent = source ? 'Loading QR code…' : 'Project URL unavailable.';
+
+    if (source) {
+      const image = getQRCodeImage(source, name);
+      imageContainer.append(image);
+      if (image.complete && image.naturalWidth) {
+        image.hidden = false;
+        status.textContent = name;
+      }
+    }
+
+    positionBubble();
+    void bubble.offsetHeight;
+    bubble.classList.add('is-visible');
+  }
+
+  bubble.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+  bubble.addEventListener('pointerleave', scheduleHide);
+  document.addEventListener('pointerdown', (event) => {
+    if (!bubble.contains(event.target) && !trigger?.contains(event.target)) {
+      hideBubble();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') hideBubble();
+  });
+  window.addEventListener('scroll', hideBubble, { passive: true });
+  window.addEventListener('resize', hideBubble);
+
+  cards.forEach((card) => {
+    const actions = card.querySelector('.wk-actions');
+    if (!actions) return;
+
+    const name = card.querySelector('.wk-title')?.textContent.trim() || 'Project';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'wk-qr-btn';
+    button.setAttribute('aria-label', `Show QR code for ${name}`);
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', bubble.id);
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M15 15h3v3h3v3h-6v-3M21 12v3M12 3v3M3 12h3M12 12h3M12 18v3"/></svg>';
+    actions.append(button);
+
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'touch') showBubble(card, button, name);
+    });
+    button.addEventListener('pointerleave', scheduleHide);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (trigger === button && pinned) {
+        hideBubble();
+      } else {
+        showBubble(card, button, name);
+        pinned = true;
+      }
+    });
+  });
+})();
